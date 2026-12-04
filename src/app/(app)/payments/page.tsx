@@ -125,7 +125,7 @@ export default async function PaymentsPage({ searchParams }: Props) {
       <Card className="flex flex-col gap-4 p-2 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3 px-2 pt-2 sm:px-0 sm:pt-0">
           <CardTitle>Transactions</CardTitle>
-          <nav aria-label="Transaction filters" className="flex gap-1.5">
+          <nav aria-label="Transaction filters" className="flex flex-wrap gap-1.5">
             {FILTERS.map((f) => (
               <Link
                 key={f.key}
@@ -142,11 +142,17 @@ export default async function PaymentsPage({ searchParams }: Props) {
           </nav>
         </div>
         {items.length === 0 ? (
-          <p className="text-muted px-4 py-10 text-center">
-            {filter === "pending"
-              ? "No pending transactions."
-              : "No payments recorded yet. Open an invoice and choose Record payment."}
-          </p>
+          <div className="flex flex-col items-center gap-2 px-4 py-10 text-center">
+            <p className="text-muted">
+              {filter === "pending" ? "No pending transactions." : "No payments recorded yet."}
+            </p>
+            <Link
+              href={filter === "all" ? "/invoices" : href("all", 1)}
+              className="inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4"
+            >
+              {filter === "all" ? "Find an invoice" : "Show all transactions"}
+            </Link>
+          </div>
         ) : (
           <ul className="divide-line flex flex-col divide-y">
             {items.map((t) => (
