@@ -13,6 +13,7 @@ import {
   CONVERSATION_PAGE_SIZE,
   lastMessages,
   listConversations,
+  REASON_LABEL,
   type InboxFilter,
 } from "@/features/assistant/queries";
 import { patientNames } from "@/features/patients/queries";
@@ -52,6 +53,10 @@ export async function loadMoreConversationsAction(page: number, filter: InboxFil
       id: conversation.id,
       status: conversation.status,
       handledBy: conversation.handled_by,
+      handoffReason: conversation.handoff_reason,
+      handoffReasonLabel: conversation.handoff_reason
+        ? REASON_LABEL[conversation.handoff_reason]
+        : null,
       label:
         patientName ??
         (conversation.patient_id

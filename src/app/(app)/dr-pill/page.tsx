@@ -131,6 +131,10 @@ export default async function InboxPage({ searchParams }: Props) {
                 id: conversation.id,
                 status: conversation.status,
                 handledBy: conversation.handled_by,
+                handoffReason: conversation.handoff_reason,
+                handoffReasonLabel: conversation.handoff_reason
+                  ? REASON_LABEL[conversation.handoff_reason]
+                  : null,
                 label: label(conversation),
                 time: when(conversation.last_message_at),
                 preview: previews.get(conversation.id) ?? "No messages",

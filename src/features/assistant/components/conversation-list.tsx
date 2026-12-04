@@ -11,6 +11,8 @@ type Item = {
   id: string;
   status: "open" | "needs_human" | "resolved";
   handledBy: "ai" | "human";
+  handoffReason?: string | null;
+  handoffReasonLabel?: string | null;
   label: string;
   time: string;
   preview: string;
@@ -158,8 +160,13 @@ export function ConversationList({
                 <span className="tabular text-muted shrink-0 text-xs">{item.time}</span>
               </span>
               <span className="text-muted truncate text-sm">{item.preview}</span>
-              <span>
+              <span className="flex flex-wrap items-center gap-1.5">
                 <Chip tone={statusOf(item).tone}>{statusOf(item).label}</Chip>
+                {item.handoffReasonLabel ? (
+                  <Chip tone={item.handoffReason === "emergency" ? "danger" : "neutral"}>
+                    {item.handoffReasonLabel}
+                  </Chip>
+                ) : null}
               </span>
             </Link>
           </li>
