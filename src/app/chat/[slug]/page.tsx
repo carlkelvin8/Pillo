@@ -3,13 +3,9 @@ import { notFound } from "next/navigation";
 import { DrPillAvatar } from "@/components/brand/dr-pill-avatar";
 import { ASSISTANT_NAME } from "@/config/brand";
 import { ChatWindow } from "@/features/assistant/components/chat-window";
-import {
-  chatConfigured,
-  getClinicBySlug,
-  isClinicOpenNow,
-} from "@/features/assistant/chat-service";
+import { chatConfigured } from "@/features/assistant/chat-service";
+import { getPublicChatProfile } from "@/features/assistant/public-chat-cache";
 import { serverEnv } from "@/lib/env-server";
-import { createServiceClient } from "@/lib/supabase/service";
 
 export const metadata: Metadata = { title: "Chat" };
 export const dynamic = "force-dynamic";
@@ -31,17 +27,15 @@ export default async function PublicChatPage({ params }: { params: Promise<{ slu
   // the same page and no clinic is looked up, so slugs cannot be enumerated. Only an enabled chat
   // looks up the clinic and returns 404 for an unknown slug.
   if (!serverEnv().SUPABASE_SERVICE_ROLE_KEY || !chatConfigured().ok) return <Unavailable />;
-  const svc = createServiceClient();
-  const clinic = await getClinicBySlug(svc, slug);
+  const clinic = await getPublicChatProfile(slug);
   if (!clinic) notFound();
-  const open = await isClinicOpenNow(svc, clinic);
   return (
     <main className="bg-canvas min-h-screen">
       <ChatWindow
         slug={slug}
         clinicName={clinic.name}
-        open={open}
-        canBook={clinic.settings.book_appointments}
+        open={clinic.open}
+        canBook={clinic.canBook}
       />
     </main>
   );

@@ -1,6 +1,7 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
+import { PUBLIC_CHAT_CACHE_TAG } from "@/features/assistant/public-chat-cache";
 import { redirect } from "next/navigation";
 import {
   assistantSettingsSchema,
@@ -91,6 +92,7 @@ export async function updateClinicAction(
     "clinic",
     ws.membership.clinic.id,
   );
+  revalidateTag(PUBLIC_CHAT_CACHE_TAG);
   revalidatePath("/", "layout");
   return { ok: true, message: "Saved." };
 }
@@ -121,6 +123,7 @@ export async function saveAssistantSettingsAction(
     "clinic",
     ws.membership.clinic.id,
   );
+  revalidateTag(PUBLIC_CHAT_CACHE_TAG);
   redirect("/onboarding?step=4");
 }
 

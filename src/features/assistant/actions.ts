@@ -1,6 +1,7 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
+import { PUBLIC_CHAT_CACHE_TAG } from "@/features/assistant/public-chat-cache";
 import { z } from "zod";
 import { assistantSettingsSchema, readAssistantSettingsForm } from "@/features/assistant/settings";
 import { logAudit } from "@/features/audit/log";
@@ -221,6 +222,7 @@ export async function updateAssistantSettingsAction(
     "clinic",
     ws.membership.clinic.id,
   );
+  revalidateTag(PUBLIC_CHAT_CACHE_TAG);
   revalidatePath("/settings/dr-pill");
   return { ok: true, message: "Saved." };
 }
