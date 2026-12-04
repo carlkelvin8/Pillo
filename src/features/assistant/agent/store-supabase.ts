@@ -187,6 +187,9 @@ export function createSupabaseAgentStore(
         .update({ starts_at: a.startsAt, ends_at: a.endsAt })
         .eq("id", a.id)
         .eq("clinic_id", clinicId)
+        .eq("starts_at", a.originalStartsAt)
+        .eq("ends_at", a.originalEndsAt)
+        .in("status", ["scheduled", "confirmed"])
         .select("id");
       if (error?.code === OVERLAP) return { ok: false, reason: "conflict" };
       if (error || !data?.length) return { ok: false, reason: "error" };

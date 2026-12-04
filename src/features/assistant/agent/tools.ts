@@ -393,6 +393,8 @@ async function rescheduleAppointment(ctx: ToolContext, raw: unknown): Promise<To
   ).toISOString();
   const moved = await store.moveAppointment({
     id: appt.id,
+    originalStartsAt: appt.startsAt,
+    originalEndsAt: appt.endsAt,
     startsAt: input.data.new_starts_at,
     endsAt,
   });

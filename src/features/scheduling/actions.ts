@@ -145,7 +145,7 @@ export async function rescheduleAppointmentAction(
     ends_at: string;
     status: string;
   } | null;
-  if (!appt || appt.status === "cancelled" || appt.status === "completed")
+  if (!appt || !["scheduled", "confirmed"].includes(appt.status))
     return { message: "This appointment cannot be moved." };
 
   const durationMin = Math.round(
@@ -172,6 +172,9 @@ export async function rescheduleAppointmentAction(
     })
     .eq("id", parsed.data.appointmentId)
     .eq("clinic_id", ctx.clinic.id)
+    .eq("starts_at", appt.starts_at)
+    .eq("ends_at", appt.ends_at)
+    .in("status", ["scheduled", "confirmed"])
     .select("id");
   if (error?.code === OVERLAP) return TAKEN;
   if (error || !data?.length) return { message: "We could not move that appointment." };
@@ -325,6 +328,7 @@ export async function removeWaitlistAction(
     .update({ status: "removed" })
     .eq("id", id)
     .eq("clinic_id", ctx.clinic.id)
+    .in("status", ["waiting", "offered"])
     .select("id");
   if (error || !data?.length) return { message: "We could not remove that entry." };
   await logAudit(supabase, ctx.clinic.id, "waitlist.removed", "waitlist_entry", id);

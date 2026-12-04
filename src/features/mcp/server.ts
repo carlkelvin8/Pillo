@@ -334,8 +334,12 @@ export function buildMcpServer(auth: McpAuth) {
           excludeAppointmentId: input.appointment_id,
         });
         const [row] = await db.execute(
-          sql`update public.appointments set starts_at=${start.toISOString()}, ends_at=${end.toISOString()} where clinic_id=${auth.clinicId} and id=${input.appointment_id} returning id, starts_at, ends_at, status`,
+          sql`update public.appointments set starts_at=${start.toISOString()}, ends_at=${end.toISOString()} where clinic_id=${auth.clinicId} and id=${input.appointment_id} and status in ('scheduled', 'confirmed')
+            and starts_at=${new Date(String(current.starts_at)).toISOString()}::timestamptz
+            and ends_at=${new Date(String(current.ends_at)).toISOString()}::timestamptz
+            returning id, starts_at, ends_at, status`,
         );
+        if (!row) throw new McpToolError("This appointment changed. Check its current status and time.");
         return row;
       }),
   );

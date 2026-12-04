@@ -63,6 +63,8 @@ export interface AgentStore {
   }): Promise<{ ok: true; id: string } | { ok: false; reason: "conflict" | "error" }>;
   moveAppointment(args: {
     id: string;
+    originalStartsAt: string;
+    originalEndsAt: string;
     startsAt: string;
     endsAt: string;
   }): Promise<{ ok: true } | { ok: false; reason: "conflict" | "error" }>;
