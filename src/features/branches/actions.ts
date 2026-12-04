@@ -1,5 +1,6 @@
 "use server";
 
+import { z } from "zod";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { PUBLIC_CHAT_CACHE_TAG } from "@/features/assistant/public-chat-cache-tag";
 import { logAudit } from "@/features/audit/log";
@@ -24,7 +25,7 @@ async function owner() {
   return { user: ws.user, membership: ws.membership, clinicId: ws.membership.clinic.id };
 }
 
-const uuid = (v: string) => /^[0-9a-f-]{36}$/i.test(v);
+const uuid = (v: string) => z.uuid().safeParse(v).success;
 const BRANCH_FIELDS = ["name", "address", "phone", "latitude", "longitude"] as const;
 
 function branchFromForm(formData: FormData) {
@@ -195,7 +196,9 @@ export async function setDoctorActiveAction(
   if (!ctx) return DENIED;
   const id = formString(formData, "doctorId");
   if (!uuid(id)) return { message: "Invalid doctor." };
-  const active = formString(formData, "active") === "true";
+  const activeValue = z.enum(["true", "false"]).safeParse(formString(formData, "active"));
+  if (!activeValue.success) return { message: "Choose a valid doctor status." };
+  const active = activeValue.data === "true";
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("doctors")

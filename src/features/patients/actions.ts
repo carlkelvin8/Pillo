@@ -1,5 +1,6 @@
 "use server";
 
+import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { logAudit } from "@/features/audit/log";
@@ -116,7 +117,7 @@ export async function updatePatientAction(
   const ws = await getWorkspace();
   if (!ws?.membership || !can(ws.membership.role, "appointments.book")) return DENIED;
   const id = formString(formData, "patientId");
-  if (!/^[0-9a-f-]{36}$/i.test(id)) return { message: "Invalid patient." };
+  if (!z.uuid().safeParse(id).success) return { message: "Invalid patient." };
   const parsed = patientInput(formData);
   if (!parsed.success) return validationFailed(parsed.error, formData, PATIENT_KEYS);
 
@@ -269,12 +270,13 @@ export async function stopPrescriptionAction(
   if (!ws?.membership || !can(ws.membership.role, "patients.records")) return DENIED;
   const id = formString(formData, "prescriptionId");
   const patientId = formString(formData, "patientId");
-  if (!/^[0-9a-f-]{36}$/i.test(id)) return { message: "Invalid medication." };
+  if (!z.uuid().safeParse(id).success || !z.uuid().safeParse(patientId).success) return { message: "Invalid medication." };
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("prescriptions")
     .update({ active: false })
     .eq("id", id)
+    .eq("patient_id", patientId)
     .eq("clinic_id", ws.membership.clinic.id)
     .select("id");
   if (error || !data?.length) return { message: "We could not update that medication." };

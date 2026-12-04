@@ -1,5 +1,6 @@
 "use server";
 
+import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { proposeOffers } from "@/features/chair-filler/propose";
 import { logAudit } from "@/features/audit/log";
@@ -317,7 +318,7 @@ export async function removeWaitlistAction(
   const ctx = await front();
   if (!ctx) return DENIED;
   const id = formString(formData, "entryId");
-  if (!/^[0-9a-f-]{36}$/i.test(id)) return { message: "Invalid entry." };
+  if (!z.uuid().safeParse(id).success) return { message: "Invalid entry." };
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("waitlist_entries")

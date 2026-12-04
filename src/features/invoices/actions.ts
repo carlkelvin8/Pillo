@@ -1,5 +1,6 @@
 "use server";
 
+import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { logAudit } from "@/features/audit/log";
@@ -148,7 +149,7 @@ export async function updateDraftInvoiceAction(_prev: ActionState, formData: For
   const invoiceId = formString(formData, "invoiceId");
   const patientId = formString(formData, "patientId");
   const dueOn = formString(formData, "dueOn");
-  if (!invoiceIdSchema.safeParse({ invoiceId }).success || !/^[0-9a-f-]{36}$/i.test(patientId)) return { message: "Choose a valid patient and invoice." };
+  if (!invoiceIdSchema.safeParse({ invoiceId }).success || !z.uuid().safeParse(patientId).success) return { message: "Choose a valid patient and invoice." };
   const itemsRaw = formData.getAll("items").map(String);
   if (itemsRaw.length < 1 || itemsRaw.length > 50) return { message: "Add between 1 and 50 line items." };
   const items = [];
@@ -338,12 +339,13 @@ export async function cancelPaymentLinkAction(
   if (!c) return DENIED;
   const id = formString(formData, "paymentId");
   const invoiceId = formString(formData, "invoiceId");
-  if (!/^[0-9a-f-]{36}$/i.test(id)) return { message: "Invalid payment." };
+  if (!z.uuid().safeParse(id).success || !z.uuid().safeParse(invoiceId).success) return { message: "Invalid payment." };
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("payments")
     .update({ status: "cancelled" })
     .eq("id", id)
+    .eq("invoice_id", invoiceId)
     .eq("clinic_id", c.clinic.id)
     .eq("status", "pending")
     .select("id");
