@@ -237,14 +237,15 @@ export function createSupabaseAgentStore(
 
     async actionsToday(kind: ActionKind) {
       const { start } = dayBoundsUtc(todayIn(tz), tz);
-      const { count } = await svc
+      const { count, error } = await svc
         .from("agent_actions")
         .select("id", { count: "exact", head: true })
         .eq("clinic_id", clinicId)
         .eq("kind", kind)
         .in("status", ["executed", "proposed"])
         .gte("created_at", start);
-      return count ?? 0;
+      if (error || count == null) throw new Error("Could not read assistant usage");
+      return count;
     },
 
     async record(a) {
@@ -260,12 +261,13 @@ export function createSupabaseAgentStore(
     },
 
     async rule(kind) {
-      const { data } = await svc
+      const { data, error } = await svc
         .from("agent_rules")
         .select("autonomy, daily_limit")
         .eq("clinic_id", clinicId)
         .eq("kind", kind)
         .maybeSingle();
+      if (error) throw new Error("Could not read assistant rule");
       const r = z
         .object({ autonomy: z.enum(["suggest", "approve", "auto"]), daily_limit: z.number() })
         .nullable()

@@ -240,16 +240,16 @@ export async function handleTurn(args: {
     return { reply: EMERGENCY_REPLY, status: "human", handedOff: true };
   }
 
-  const rule = await store.rule("reply");
-  if ((await store.actionsToday("reply")) >= rule.dailyLimit) {
-    await store.handoff("other", "Dr. Pill reached today's reply limit for this clinic.");
-    await deps.addMessage("assistant", "ai", BUSY_REPLY);
-    return { reply: BUSY_REPLY, status: "human", handedOff: true };
-  }
-
   let reply = FALLBACK_REPLY;
   let handedOff = false;
   try {
+    const rule = await store.rule("reply");
+    if ((await store.actionsToday("reply")) >= rule.dailyLimit) {
+      await store.handoff("other", "Dr. Pill reached today's reply limit for this clinic.");
+      await deps.addMessage("assistant", "ai", BUSY_REPLY);
+      return { reply: BUSY_REPLY, status: "human", handedOff: true };
+    }
+
     const result = await runAgent({ store, call, model, history: await deps.history(), now });
     reply = result.reply;
     handedOff = result.handedOff;
