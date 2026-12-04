@@ -1,5 +1,6 @@
 "use server";
 
+import { formWholeNumber } from "@/lib/form-validation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { logAudit } from "@/features/audit/log";
@@ -125,11 +126,7 @@ const settingsSchema = z.object({
       }
       return c;
     }),
-  offerLimit: z.coerce
-    .number()
-    .int("Whole numbers only.")
-    .min(0, "0 or more.")
-    .max(200, "200 or less."),
+  offerLimit: formWholeNumber(0, 200),
 });
 
 /** Owner-only: typical visit value (for the recovered estimate) and how many offers Dr. Pill may draft per day. */

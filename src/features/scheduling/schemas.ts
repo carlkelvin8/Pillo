@@ -1,3 +1,4 @@
+import { formWholeNumber } from "@/lib/form-validation";
 import { z } from "zod";
 import { isDateString } from "@/lib/datetime";
 
@@ -60,7 +61,7 @@ export const waitlistSchema = z.object({
   patientId: z.uuid("Choose a patient."),
   doctorId: z.uuid().optional(),
   reason: optionalText(200),
-  weekdays: z.array(z.coerce.number().int().min(0).max(6)).max(7),
+  weekdays: z.array(formWholeNumber(0, 6)).max(7),
   outreachOk: z.boolean(),
 });
 

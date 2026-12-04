@@ -1,5 +1,6 @@
 "use server";
 
+import { formWholeNumber } from "@/lib/form-validation";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { PUBLIC_CHAT_CACHE_TAG } from "@/features/assistant/public-chat-cache-tag";
 import { z } from "zod";
@@ -229,8 +230,8 @@ export async function updateAssistantSettingsAction(
 
 const rulesSchema = z.object({
   bookingAutonomy: z.enum(["auto", "suggest"]),
-  bookingLimit: z.coerce.number().int().min(0).max(10000),
-  replyLimit: z.coerce.number().int().min(0).max(10000),
+  bookingLimit: formWholeNumber(0, 10000),
+  replyLimit: formWholeNumber(0, 10000),
 });
 
 /** Booking mode (Dr. Pill books by itself, or collects details and a person books) and the daily limits. */

@@ -1,3 +1,4 @@
+import { formWholeNumber } from "@/lib/form-validation";
 import { z } from "zod";
 
 const optionalText = (max: number) =>
@@ -75,11 +76,11 @@ export const doctorHoursFormSchema = z
   .object({
     doctorId: z.uuid(),
     branchId: z.uuid(),
-    weekday: z.coerce.number().int().min(0).max(6),
+    weekday: formWholeNumber(0, 6),
     startsAt: time,
     endsAt: time,
     windowId: z
-      .string()
+      .union([z.uuid(), z.literal("")])
       .optional()
       .transform((value) => value || undefined),
   })
