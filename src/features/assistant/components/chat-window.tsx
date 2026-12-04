@@ -162,7 +162,12 @@ export function ChatWindow({
       const res = await fetch(`/api/chat/${slug}/message`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: text, bookingConsent, conversationId: conv?.id, token: conv?.token }),
+        body: JSON.stringify({
+          message: text,
+          bookingConsent,
+          conversationId: conv?.id,
+          token: conv?.token,
+        }),
       });
       const data = (await res.json()) as {
         error?: string;
@@ -227,12 +232,13 @@ export function ChatWindow({
           <p className="text-muted truncate text-sm">{clinicName}</p>
         </div>
         <span
+          role="status"
           className={cn(
             "rounded-full px-3 py-1 text-xs font-semibold",
             humanActive ? "bg-amber-chip text-amber-chip-ink" : "bg-mint text-mint-ink",
           )}
         >
-          {humanActive ? "Staff will reply" : "AI assistant"}
+          {humanActive ? "Waiting for staff" : "AI assistant"}
         </span>
       </header>
 
@@ -263,7 +269,11 @@ export function ChatWindow({
             {m.content}
           </Bubble>
         ))}
-        {sending ? <p className="text-muted text-sm">{ASSISTANT_NAME} is typing…</p> : null}
+        {sending ? (
+          <p className="text-muted text-sm" role="status">
+            Sending your message…
+          </p>
+        ) : null}
         <div ref={endRef} />
       </div>
 
@@ -280,7 +290,8 @@ export function ChatWindow({
           {canBook && !humanActive && (
             <label className="text-muted flex w-full items-center gap-2 text-xs">
               <input type="checkbox" name="bookingConsent" disabled={sending} />
-              The clinic may save the name and phone number I provide for this booking.
+              For appointment bookings, I agree that the clinic may save the name and phone number I
+              provide.
             </label>
           )}
           <label className="sr-only" htmlFor="chat-input">
@@ -313,7 +324,7 @@ export function ChatWindow({
         </form>
         <p className="text-muted mt-2 text-xs">
           {ASSISTANT_NAME} is an AI assistant. It cannot give medical advice. In an emergency, call
-          911. We only save your details with your OK.
+          911.
         </p>
       </div>
     </div>
