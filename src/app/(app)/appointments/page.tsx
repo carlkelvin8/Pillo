@@ -272,6 +272,235 @@ export default async function AppointmentsPage({ searchParams }: Props) {
         </p>
       ) : null}
 
+      <div className="w-full">
+        <Card className="flex min-w-0 flex-col gap-4 p-4 sm:p-7">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
+              <Button asChild variant="ghost" size="icon" aria-label="Previous">
+                <Link
+                  href={href({
+                    date: view === "month" ? shiftMonth(anchor, -1) : addDays(anchor, -step),
+                  })}
+                >
+                  <ChevronLeft aria-hidden="true" />
+                </Link>
+              </Button>
+              <h2 className="text-card-title text-center sm:min-w-44">{title}</h2>
+              <Button asChild variant="ghost" size="icon" aria-label="Next">
+                <Link
+                  href={href({
+                    date: view === "month" ? shiftMonth(anchor, 1) : addDays(anchor, step),
+                  })}
+                >
+                  <ChevronRight aria-hidden="true" />
+                </Link>
+              </Button>
+              <Button asChild variant="ghost">
+                <Link href={href({ date: undefined })}>Today</Link>
+              </Button>
+            </div>
+            <nav aria-label="View" className="flex gap-1.5">
+              {(["week", "day", "month"] as const).map((v) => (
+                <Link
+                  key={v}
+                  href={href({ view: v === "week" ? undefined : v })}
+                  aria-current={view === v ? "page" : undefined}
+                  className={cn(
+                    "inline-flex min-h-11 items-center rounded-full px-4 text-sm font-medium",
+                    view === v ? "bg-ink text-surface" : "text-muted hover:text-ink",
+                  )}
+                >
+                  {v === "week" ? "Week" : v === "day" ? "Day" : "Month"}
+                </Link>
+              ))}
+            </nav>
+          </div>
+
+          {branches.length > 1 || doctors.length > 1 ? (
+            <form action="/appointments" method="get" className="flex flex-wrap items-end gap-3">
+              {anchor !== today ? <input type="hidden" name="date" value={anchor} /> : null}
+              {view !== "week" ? <input type="hidden" name="view" value={view} /> : null}
+              {branches.length > 1 ? (
+                <label className="text-muted flex flex-col gap-1 text-xs">
+                  Branch
+                  <Select name="branch" defaultValue={branch?.id} className="w-48">
+                    {branches.map((b) => (
+                      <option key={b.id} value={b.id}>
+                        {b.name}
+                      </option>
+                    ))}
+                  </Select>
+                </label>
+              ) : null}
+              {doctors.length > 1 ? (
+                <label className="text-muted flex flex-col gap-1 text-xs">
+                  Doctor
+                  <span className="relative block w-48">
+                    <Select
+                      name="doctor"
+                      defaultValue={doctorFilter ?? ""}
+                      className="w-full appearance-none pr-11"
+                    >
+                      <option value="">All doctors</option>
+                      {doctors.map((d) => (
+                        <option key={d.id} value={d.id}>
+                          {d.display_name}
+                        </option>
+                      ))}
+                    </Select>
+                    <ChevronDown
+                      aria-hidden="true"
+                      className="text-muted pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2"
+                    />
+                  </span>
+                </label>
+              ) : null}
+              <Button type="submit" variant="ghost">
+                Apply
+              </Button>
+            </form>
+          ) : null}
+
+          {view === "month" ? (
+            <div
+              className="grid grid-cols-[repeat(7,minmax(0,1fr))] gap-1 sm:gap-2"
+              aria-label="Appointments by month"
+            >
+              {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((day) => (
+                <p key={day} className="text-muted py-1 text-center text-xs font-semibold sm:px-2">
+                  {day}
+                </p>
+              ))}
+              {monthCells(anchor).map((day, index) => {
+                const count = day
+                  ? appointments.filter((appointment) => dateOf(appointment.starts_at, tz) === day)
+                      .length
+                  : 0;
+                return day ? (
+                  <Link
+                    key={day}
+                    href={href({ date: day, view: "day" })}
+                    className="border-line bg-surface hover:bg-canvas rounded-control flex min-h-14 flex-col border p-1 sm:min-h-24 sm:p-2"
+                  >
+                    <span className={cn("text-sm font-semibold", day === today && "text-mint-ink")}>
+                      {Number(day.slice(8))}
+                    </span>
+                    <span className="text-muted mt-auto text-xs">
+                      {count}{" "}
+                      <span className="sr-only sm:not-sr-only">
+                        {count === 1 ? "appointment" : "appointments"}
+                      </span>
+                    </span>
+                  </Link>
+                ) : (
+                  <span key={`empty-${index}`} aria-hidden="true" />
+                );
+              })}
+            </div>
+          ) : (
+            <>
+              <div className="flex flex-col gap-5 lg:hidden" aria-label="Appointment agenda">
+                {days.map((day) => {
+                  const blocks = blocksByDay.get(day) ?? [];
+                  return (
+                    <section key={day} aria-label={formatDateLong(day)}>
+                      <div className="mb-2 flex flex-wrap items-center gap-2">
+                        <h3 className="text-sm font-semibold">
+                          {formatWeekday(day)} {formatDateLong(day)}
+                        </h3>
+                        {day === today && <Chip tone="success">Today</Chip>}
+                      </div>
+                      {blocks.length === 0 ? (
+                        <p className="text-muted text-sm">
+                          {branchWindows.some((window) => window.weekday === weekdayOf(day))
+                            ? "No appointments"
+                            : "Branch closed"}
+                        </p>
+                      ) : (
+                        <ul className="flex flex-col gap-2">
+                          {blocks.map((block) => (
+                            <li key={block.id}>
+                              <AppointmentBlock block={block} layout="agenda" />
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </section>
+                  );
+                })}
+              </div>
+              <div className="hidden overflow-x-auto lg:block">
+                <div className="flex" style={{ minWidth: days.length * 120 + 64 }}>
+                  <div
+                    className="w-16 shrink-0"
+                    style={{ paddingTop: HEADER_PX }}
+                    aria-hidden="true"
+                  >
+                    {grid.rows.map(({ hour, height }) => (
+                      <div
+                        key={hour}
+                        className="text-muted pt-1 pr-3 text-right text-xs"
+                        style={{ height }}
+                      >
+                        {hourLabel(hour)}
+                      </div>
+                    ))}
+                  </div>
+                  <div className="flex min-w-0 flex-1">
+                    {days.map((d) => {
+                      const closed = !branchWindows.some((w) => w.weekday === weekdayOf(d));
+                      return (
+                        <section
+                          key={d}
+                          aria-label={`${formatWeekday(d)} ${Number(d.slice(8))}`}
+                          className="border-subtle min-w-0 flex-1 border-l"
+                        >
+                          <div
+                            className={cn(
+                              "flex items-center justify-center text-sm font-medium",
+                              d === today ? "text-ink" : "text-muted",
+                            )}
+                            style={{ height: HEADER_PX }}
+                          >
+                            <span
+                              className={cn(
+                                "rounded-full px-3 py-1",
+                                d === today && "bg-mint text-mint-ink",
+                              )}
+                            >
+                              {formatWeekday(d)} {Number(d.slice(8))}
+                            </span>
+                          </div>
+                          <div
+                            className={cn("relative", closed && "bg-canvas")}
+                            style={{ height: grid.height }}
+                          >
+                            {grid.rows.map(({ hour, height }) => (
+                              <div
+                                key={hour}
+                                className="border-subtle border-t"
+                                style={{ height }}
+                              />
+                            ))}
+                            {closed ? (
+                              <span className="text-muted absolute inset-x-0 top-3 text-center text-xs">
+                                Closed
+                              </span>
+                            ) : null}
+                            {(blocksByDay.get(d) ?? []).map((block) => (
+                              <AppointmentBlock key={block.id} block={block} />
+                            ))}
+                          </div>
+                        </section>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            </>
+          )}
+        </Card>
+      </div>
       <div className="grid grid-cols-[minmax(0,1fr)] items-stretch gap-6 xl:grid-cols-3">
         <Card className="flex h-full flex-col gap-4 p-5 sm:p-6">
           <div className="flex items-start justify-between gap-3">
@@ -420,193 +649,6 @@ export default async function AppointmentsPage({ searchParams }: Props) {
               </li>
             ))}
           </ul>
-        </Card>
-      </div>
-
-      <div className="w-full">
-        <Card className="flex min-w-0 flex-col gap-4 p-4 sm:p-7">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex min-w-0 flex-wrap items-center gap-2">
-              <Button asChild variant="ghost" size="icon" aria-label="Previous">
-                <Link
-                  href={href({
-                    date: view === "month" ? shiftMonth(anchor, -1) : addDays(anchor, -step),
-                  })}
-                >
-                  <ChevronLeft aria-hidden="true" />
-                </Link>
-              </Button>
-              <h2 className="text-card-title text-center sm:min-w-44">{title}</h2>
-              <Button asChild variant="ghost" size="icon" aria-label="Next">
-                <Link
-                  href={href({
-                    date: view === "month" ? shiftMonth(anchor, 1) : addDays(anchor, step),
-                  })}
-                >
-                  <ChevronRight aria-hidden="true" />
-                </Link>
-              </Button>
-              <Button asChild variant="ghost">
-                <Link href={href({ date: undefined })}>Today</Link>
-              </Button>
-            </div>
-            <nav aria-label="View" className="flex gap-1.5">
-              {(["week", "day", "month"] as const).map((v) => (
-                <Link
-                  key={v}
-                  href={href({ view: v === "week" ? undefined : v })}
-                  aria-current={view === v ? "page" : undefined}
-                  className={cn(
-                    "inline-flex min-h-11 items-center rounded-full px-4 text-sm font-medium",
-                    view === v ? "bg-ink text-surface" : "text-muted hover:text-ink",
-                  )}
-                >
-                  {v === "week" ? "Week" : v === "day" ? "Day" : "Month"}
-                </Link>
-              ))}
-            </nav>
-          </div>
-
-          {branches.length > 1 || doctors.length > 1 ? (
-            <form action="/appointments" method="get" className="flex flex-wrap items-end gap-3">
-              {anchor !== today ? <input type="hidden" name="date" value={anchor} /> : null}
-              {view !== "week" ? <input type="hidden" name="view" value={view} /> : null}
-              {branches.length > 1 ? (
-                <label className="text-muted flex flex-col gap-1 text-xs">
-                  Branch
-                  <Select name="branch" defaultValue={branch?.id} className="w-48">
-                    {branches.map((b) => (
-                      <option key={b.id} value={b.id}>
-                        {b.name}
-                      </option>
-                    ))}
-                  </Select>
-                </label>
-              ) : null}
-              {doctors.length > 1 ? (
-                <label className="text-muted flex flex-col gap-1 text-xs">
-                  Doctor
-                  <span className="relative block w-48">
-                    <Select
-                      name="doctor"
-                      defaultValue={doctorFilter ?? ""}
-                      className="w-full appearance-none pr-11"
-                    >
-                      <option value="">All doctors</option>
-                      {doctors.map((d) => (
-                        <option key={d.id} value={d.id}>
-                          {d.display_name}
-                        </option>
-                      ))}
-                    </Select>
-                    <ChevronDown
-                      aria-hidden="true"
-                      className="text-muted pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2"
-                    />
-                  </span>
-                </label>
-              ) : null}
-              <Button type="submit" variant="ghost">
-                Apply
-              </Button>
-            </form>
-          ) : null}
-
-          {view === "month" ? (
-            <div
-              className="grid grid-cols-[repeat(7,minmax(0,1fr))] gap-1 sm:gap-2"
-              aria-label="Appointments by month"
-            >
-              {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((day) => (
-                <p key={day} className="text-muted py-1 text-center text-xs font-semibold sm:px-2">
-                  {day}
-                </p>
-              ))}
-              {monthCells(anchor).map((day, index) => {
-                const count = day
-                  ? appointments.filter((appointment) => dateOf(appointment.starts_at, tz) === day)
-                      .length
-                  : 0;
-                return day ? (
-                  <Link
-                    key={day}
-                    href={href({ date: day, view: "day" })}
-                    className="border-line bg-surface hover:bg-canvas rounded-control flex min-h-24 flex-col border p-2"
-                  >
-                    <span className={cn("text-sm font-semibold", day === today && "text-mint-ink")}>
-                      {Number(day.slice(8))}
-                    </span>
-                    <span className="text-muted mt-auto text-xs">
-                      {count} {count === 1 ? "appointment" : "appointments"}
-                    </span>
-                  </Link>
-                ) : (
-                  <span key={`empty-${index}`} aria-hidden="true" />
-                );
-              })}
-            </div>
-          ) : (
-            <div className="overflow-x-auto">
-              <div className="flex" style={{ minWidth: days.length * 120 + 64 }}>
-                <div className="w-16 shrink-0" style={{ paddingTop: HEADER_PX }} aria-hidden="true">
-                  {grid.rows.map(({ hour, height }) => (
-                    <div
-                      key={hour}
-                      className="text-muted pt-1 pr-3 text-right text-xs"
-                      style={{ height }}
-                    >
-                      {hourLabel(hour)}
-                    </div>
-                  ))}
-                </div>
-                <div className="flex min-w-0 flex-1">
-                  {days.map((d) => {
-                    const closed = !branchWindows.some((w) => w.weekday === weekdayOf(d));
-                    return (
-                      <section
-                        key={d}
-                        aria-label={`${formatWeekday(d)} ${Number(d.slice(8))}`}
-                        className="border-subtle min-w-0 flex-1 border-l"
-                      >
-                        <div
-                          className={cn(
-                            "flex items-center justify-center text-sm font-medium",
-                            d === today ? "text-ink" : "text-muted",
-                          )}
-                          style={{ height: HEADER_PX }}
-                        >
-                          <span
-                            className={cn(
-                              "rounded-full px-3 py-1",
-                              d === today && "bg-mint text-mint-ink",
-                            )}
-                          >
-                            {formatWeekday(d)} {Number(d.slice(8))}
-                          </span>
-                        </div>
-                        <div
-                          className={cn("relative", closed && "bg-canvas")}
-                          style={{ height: grid.height }}
-                        >
-                          {grid.rows.map(({ hour, height }) => (
-                            <div key={hour} className="border-subtle border-t" style={{ height }} />
-                          ))}
-                          {closed ? (
-                            <span className="text-muted absolute inset-x-0 top-3 text-center text-xs">
-                              Closed
-                            </span>
-                          ) : null}
-                          {(blocksByDay.get(d) ?? []).map((block) => (
-                            <AppointmentBlock key={block.id} block={block} />
-                          ))}
-                        </div>
-                      </section>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-          )}
         </Card>
       </div>
     </>

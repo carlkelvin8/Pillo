@@ -178,34 +178,56 @@ function Details({ block, onDone }: { block: BlockData; onDone: () => void }) {
 }
 
 /** One appointment on the calendar. Opens a dialog with details and actions. */
-export function AppointmentBlock({ block }: { block: BlockData }) {
+export function AppointmentBlock({
+  block,
+  layout = "calendar",
+}: {
+  block: BlockData;
+  layout?: "calendar" | "agenda";
+}) {
   const { lane, lanes } = block;
   return (
     <FormDialog
       title={block.patientName}
       description={block.reason ?? "Appointment"}
       trigger={
-        <button
-          type="button"
-          style={{
-            top: block.top,
-            height: block.height,
-            left: `calc(${(lane / lanes) * 100}% + 6px)`,
-            width: `calc(${100 / lanes}% - 12px)`,
-          }}
-          className={cn(
-            "rounded-control absolute flex overflow-hidden border px-2.5 text-left leading-tight",
-            // Short (30 min) blocks fit on one line; longer ones stack name over reason like the design.
-            block.height < 44 ? "items-center gap-2 py-0.5" : "flex-col py-1.5",
-            "focus-visible:outline-ink focus-visible:outline-2 focus-visible:outline-offset-2",
-            VARIANT[block.variant],
-          )}
-        >
-          <span className="truncate text-[13px] font-semibold">{block.patientName}</span>
-          <span className={cn("truncate text-[11px] opacity-80", block.height < 44 && "hidden")}>
-            {block.source === "ai" ? "Booked by Dr. Pill" : (block.reason ?? block.doctorName)}
-          </span>
-        </button>
+        layout === "agenda" ? (
+          <button
+            type="button"
+            className="border-line bg-surface hover:bg-canvas focus-visible:outline-ink rounded-control flex min-h-16 w-full flex-wrap items-center justify-between gap-x-3 gap-y-2 border px-3 py-3 text-left focus-visible:outline-2 focus-visible:outline-offset-2"
+          >
+            <span className="flex min-w-0 flex-col gap-1">
+              <span className="text-muted tabular text-xs font-medium">{block.timeLabel}</span>
+              <span className="text-sm font-semibold break-words">{block.patientName}</span>
+              <span className="text-muted text-xs break-words">
+                {[block.doctorName, block.branchName].filter(Boolean).join(" · ")}
+              </span>
+            </span>
+            <Chip tone={STATUS_TONE[block.status]}>{STATUS_LABEL[block.status]}</Chip>
+          </button>
+        ) : (
+          <button
+            type="button"
+            style={{
+              top: block.top,
+              height: block.height,
+              left: `calc(${(lane / lanes) * 100}% + 6px)`,
+              width: `calc(${100 / lanes}% - 12px)`,
+            }}
+            className={cn(
+              "rounded-control absolute flex overflow-hidden border px-2.5 text-left leading-tight",
+              // Short (30 min) blocks fit on one line; longer ones stack name over reason like the design.
+              block.height < 44 ? "items-center gap-2 py-0.5" : "flex-col py-1.5",
+              "focus-visible:outline-ink focus-visible:outline-2 focus-visible:outline-offset-2",
+              VARIANT[block.variant],
+            )}
+          >
+            <span className="truncate text-[13px] font-semibold">{block.patientName}</span>
+            <span className={cn("truncate text-[11px] opacity-80", block.height < 44 && "hidden")}>
+              {block.source === "ai" ? "Booked by Dr. Pill" : (block.reason ?? block.doctorName)}
+            </span>
+          </button>
+        )
       }
     >
       {(close) => <Details block={block} onDone={close} />}
