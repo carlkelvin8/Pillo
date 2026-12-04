@@ -37,9 +37,14 @@ export default async function AskPage() {
               Live AI is switched off while clinic data processing is being reviewed. Your dashboard
               and reports remain available.
             </p>
-            <Button asChild variant="ghost" className="mt-2 w-fit">
-              <Link href="/settings/dr-pill">Review Dr. Pill settings</Link>
-            </Button>
+            <div className="mt-2 flex flex-wrap gap-2">
+              <Button asChild>
+                <Link href="/dashboard">Open dashboard</Link>
+              </Button>
+              <Button asChild variant="ghost">
+                <Link href="/settings/dr-pill">Review Dr. Pill settings</Link>
+              </Button>
+            </div>
           </div>
         </Card>
       )}
