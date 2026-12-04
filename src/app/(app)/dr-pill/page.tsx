@@ -86,7 +86,12 @@ export default async function InboxPage({ searchParams }: Props) {
       <DrPillTabs active="conversations" isOwner={can(membership.role, "staff.manage")} />
 
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 xl:grid-cols-[minmax(18rem,22rem)_minmax(0,1fr)]">
-        <Card className="flex h-[min(76vh,52rem)] min-h-[36rem] flex-col gap-3 p-3">
+        <Card
+          className={cn(
+            "h-[min(76vh,52rem)] min-h-[24rem] flex-col gap-3 p-3 xl:min-h-[36rem]",
+            selected ? "hidden xl:flex" : "flex",
+          )}
+        >
           <div className="flex gap-1.5 px-1 pt-1">
             <Link
               href={href(selectedId, "all")}
@@ -146,7 +151,12 @@ export default async function InboxPage({ searchParams }: Props) {
           )}
         </Card>
 
-        <Card className="flex h-[min(76vh,52rem)] min-h-[36rem] min-w-0 flex-col gap-5 p-6">
+        <Card
+          className={cn(
+            "h-[min(76vh,52rem)] min-h-[30rem] min-w-0 flex-col gap-4 p-4 sm:p-6 xl:min-h-[36rem]",
+            selected ? "flex" : "hidden xl:flex",
+          )}
+        >
           {!selected ? (
             <div className="flex flex-1 flex-col items-center justify-center gap-3 py-16 text-center">
               <DrPillAvatar mood="happy" size={88} decorative />
@@ -154,6 +164,12 @@ export default async function InboxPage({ searchParams }: Props) {
             </div>
           ) : (
             <>
+              <Link
+                href={href(undefined, filter)}
+                className="text-ink-2 inline-flex min-h-11 w-fit shrink-0 items-center text-sm font-semibold underline underline-offset-4 xl:hidden"
+              >
+                Back to conversations
+              </Link>
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h2 className="text-card-title">{label(selected)}</h2>
