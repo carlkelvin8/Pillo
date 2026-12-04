@@ -36,7 +36,10 @@ const METHOD_LABEL = {
   bank: "Bank transfer",
 } as const;
 
-export default async function InvoiceDetailPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function InvoiceDetailPage({ params, searchParams }: {
+  params: Promise<{ id: string }>;
+  searchParams?: Promise<{ sendFailed?: string }>;
+}) {
   const { membership } = await requireCapability("invoices.create");
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
@@ -45,6 +48,7 @@ export default async function InvoiceDetailPage({ params }: { params: Promise<{ 
   const detail = await getInvoice(clinic.id, id);
   if (!detail) notFound();
   const { invoice, items, payments } = detail;
+  const sendFailed = (await searchParams)?.sendFailed === "1" && invoice.status === "draft";
   const patient = (await patientNames(clinic.id, [invoice.patient_id])).get(invoice.patient_id);
   const status = displayStatus(invoice.status, invoice.due_on, todayIn(tz));
   const paid = amountPaid(payments);
@@ -91,6 +95,11 @@ export default async function InvoiceDetailPage({ params }: { params: Promise<{ 
           <Chip tone={STATUS_TONE[status]}>{STATUS_LABEL[status]}</Chip>
         </div>
       </header>
+      {sendFailed && (
+        <p role="alert" className="text-danger-chip-ink">
+          The invoice was saved as a draft. Use Mark as sent to try again.
+        </p>
+      )}
 
       <div className="grid items-start gap-6 @min-[48rem]:grid-cols-[minmax(0,1fr)_minmax(18rem,34%)]">
         <Card

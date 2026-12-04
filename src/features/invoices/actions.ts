@@ -102,12 +102,18 @@ export async function createInvoiceAction(
 
   await logAudit(supabase, c.clinic.id, "invoice.created", "invoice", data);
   if (v.sendNow) {
-    const { error: sendError } = await supabase
+    const { data: sent, error: sendError } = await supabase
       .from("invoices")
       .update({ status: "sent" })
       .eq("id", data)
-      .eq("clinic_id", c.clinic.id);
-    if (!sendError) await logAudit(supabase, c.clinic.id, "invoice.sent", "invoice", data);
+      .eq("clinic_id", c.clinic.id)
+      .eq("status", "draft")
+      .select("id");
+    if (sendError || !sent?.length) {
+      revalidatePath("/invoices");
+      redirect(`/invoices/${data}?sendFailed=1`);
+    }
+    await logAudit(supabase, c.clinic.id, "invoice.sent", "invoice", data);
   }
   revalidatePath("/invoices");
   redirect(`/invoices/${data}`);
