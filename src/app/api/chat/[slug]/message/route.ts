@@ -1,3 +1,4 @@
+import { BodyTooLargeError, readBoundedText } from "@/lib/request-body";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import {
@@ -17,6 +18,8 @@ import { createServiceClient } from "@/lib/supabase/service";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
+
+const MAX_BODY_BYTES = 16_384;
 
 const bodySchema = z.object({
   bookingConsent: z.boolean().default(false),
@@ -44,7 +47,14 @@ export async function POST(request: Request, { params }: { params: Promise<{ slu
   const config = chatConfigured();
   if (!config.ok) return json({ error: "Chat is not available yet." }, 503);
 
-  const body = bodySchema.safeParse(await request.json().catch(() => null));
+  let payload: unknown;
+  try {
+    payload = JSON.parse(await readBoundedText(request, MAX_BODY_BYTES));
+  } catch (error) {
+    if (error instanceof BodyTooLargeError) return json({ error: "Message too large." }, 413);
+    return json({ error: "Invalid message." }, 400);
+  }
+  const body = bodySchema.safeParse(payload);
   if (!body.success) return json({ error: "Invalid message." }, 400);
   const text = cleanMessage(body.data.message);
   if (!text) return json({ error: "Please type a message." }, 400);

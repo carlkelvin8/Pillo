@@ -1,3 +1,4 @@
+import { BodyTooLargeError, readBoundedText } from "@/lib/request-body";
 import { NextResponse } from "next/server";
 import { parsePaidEvent, verifyPaymongoSignature } from "@/features/payments/webhook";
 import { serverEnv } from "@/lib/env-server";
@@ -15,9 +16,15 @@ export async function POST(request: Request) {
   const secret = serverEnv().PAYMONGO_WEBHOOK_SECRET;
   if (!secret) return NextResponse.json({ error: "Webhook not configured" }, { status: 503 });
 
-  const rawBody = await request.text();
-  if (rawBody.length > MAX_BODY)
-    return NextResponse.json({ error: "Payload too large" }, { status: 413 });
+  let rawBody: string;
+  try {
+    rawBody = await readBoundedText(request, MAX_BODY);
+  } catch (error) {
+    if (error instanceof BodyTooLargeError) {
+      return NextResponse.json({ error: "Payload too large" }, { status: 413 });
+    }
+    return NextResponse.json({ error: "Invalid request body" }, { status: 400 });
+  }
 
   const ok = verifyPaymongoSignature({
     rawBody,
