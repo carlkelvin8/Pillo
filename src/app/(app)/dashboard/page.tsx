@@ -3,6 +3,7 @@ import Link from "next/link";
 import { PageHeader } from "@/components/layout/page-header";
 import { Card, CardTitle } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";
+import { needsHumanCount } from "@/features/assistant/queries";
 import { can } from "@/features/auth/permissions";
 import { requireMembership } from "@/features/auth/workspace";
 import { getChairFillerSummary } from "@/features/chair-filler/queries";
@@ -10,16 +11,19 @@ import { AppointmentsLineChart, CollectionsBarChart } from "@/features/dashboard
 import { invoiceStats } from "@/features/invoices/queries";
 import { RecordedHero } from "@/features/payments/components/recorded-hero";
 import { dashboardAnalyticsLayout } from "@/features/dashboard/layout";
-import {
-  collectionsData,
-  listTransactions,
-  sumOnDay,
-} from "@/features/payments/queries";
+import { collectionsData, listTransactions, sumOnDay } from "@/features/payments/queries";
 import { patientNames, patientStats } from "@/features/patients/queries";
 import { appointmentTrendRange } from "@/features/scheduling/dashboard-trend";
 import { listAppointments, monthlyAppointmentCounts } from "@/features/scheduling/queries";
 import { STATUS_LABEL, STATUS_TONE } from "@/features/scheduling/status";
-import { dateOf, dayBoundsUtc, formatTime, lastMonths, todayIn, zonedToUtcIso } from "@/lib/datetime";
+import {
+  dateOf,
+  dayBoundsUtc,
+  formatTime,
+  lastMonths,
+  todayIn,
+  zonedToUtcIso,
+} from "@/lib/datetime";
 import { formatPHP } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
@@ -79,7 +83,7 @@ export default async function DashboardPage() {
   const { start, end } = dayBoundsUtc(today, tz);
 
   const showRecovered = can(role, "staff.manage");
-  const [collections, tx, inv, todays, recovered, appointmentTrend, patients] =
+  const [collections, tx, inv, todays, recovered, appointmentTrend, patients, waitingChats] =
     await Promise.all([
       showMoney ? collectionsData(clinic.id, sinceIso, tz) : Promise.resolve(null),
       showMoney ? listTransactions(clinic.id, 5) : Promise.resolve(null),
@@ -92,6 +96,7 @@ export default async function DashboardPage() {
         ? monthlyAppointmentCounts(clinic.id, appointmentRange.fromIso, appointmentRange.toIso, tz)
         : Promise.resolve(new Map<string, number>()),
       showPatients ? patientStats(clinic.id, monthStartIso) : Promise.resolve(null),
+      can(role, "inbox.view") ? needsHumanCount(clinic.id) : Promise.resolve(0),
     ]);
   const names = showSchedule
     ? await patientNames(
@@ -118,10 +123,45 @@ export default async function DashboardPage() {
   const monthTotals = months.map((m) => collections?.byMonth.get(m) ?? 0);
   const canOpenPatients = can(role, "patients.directory");
   const analyticsLayout = dashboardAnalyticsLayout();
+  const work = [
+    ...(showSchedule
+      ? [
+          {
+            label: "Remaining appointments today",
+            count: remaining.length,
+            href: "/appointments?view=day",
+          },
+        ]
+      : []),
+    ...(inv
+      ? [{ label: "Overdue invoices", count: inv.overdue.count, href: "/invoices?filter=overdue" }]
+      : []),
+    ...(can(role, "inbox.view")
+      ? [{ label: "Chats needing staff", count: waitingChats, href: "/dr-pill?filter=needs" }]
+      : []),
+  ];
 
   return (
     <>
       <PageHeader eyebrow={date} title={`${greeting(hour)}, ${firstName}`} />
+
+      {work.length > 0 && (
+        <section aria-label="Clinic work queue">
+          <ul className="grid gap-3 sm:grid-cols-3">
+            {work.map((item) => (
+              <li key={item.href}>
+                <Link
+                  href={item.href}
+                  className="border-line bg-surface hover:bg-canvas rounded-control flex min-h-16 items-center justify-between gap-3 border px-4 py-3 text-sm font-semibold"
+                >
+                  {item.label}
+                  <span className="tabular text-lg">{item.count}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {showMoney ? (
         <div className={`grid items-stretch gap-6 ${analyticsLayout.columns}`}>
