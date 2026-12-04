@@ -37,7 +37,12 @@ export default async function PublicChatPage({ params }: { params: Promise<{ slu
   const open = await isClinicOpenNow(svc, clinic);
   return (
     <main className="bg-canvas min-h-screen">
-      <ChatWindow slug={slug} clinicName={clinic.name} open={open} />
+      <ChatWindow
+        slug={slug}
+        clinicName={clinic.name}
+        open={open}
+        canBook={clinic.settings.book_appointments}
+      />
     </main>
   );
 }

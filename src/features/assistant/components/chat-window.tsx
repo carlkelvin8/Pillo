@@ -18,10 +18,12 @@ export function ChatWindow({
   slug,
   clinicName,
   open,
+  canBook = true,
 }: {
   slug: string;
   clinicName: string;
   open: boolean;
+  canBook?: boolean;
 }) {
   const key = `chat:${slug}`;
   const [conv, setConv] = useState<Stored | null>(null);
@@ -195,7 +197,10 @@ export function ChatWindow({
   }
 
   const mood = sending ? "think" : open ? "happy" : "sleepy";
-  const greeting = `Hi po! Ako si ${ASSISTANT_NAME}, ang virtual receptionist ng ${clinicName}. Paano po kita matutulungan?${open ? "" : " Sarado na po kami ngayon, pero pwede pa rin po akong tumulong mag-book."}`;
+  const afterHoursMessage = canBook
+    ? " Sarado na po kami ngayon, pero pwede pa rin po akong tumulong mag-book."
+    : " Sarado na po kami ngayon. Pwede po kayong mag-iwan ng mensahe para sa team namin.";
+  const greeting = `Hi po! Ako si ${ASSISTANT_NAME}, ang virtual receptionist ng ${clinicName}. Paano po kita matutulungan?${open ? "" : afterHoursMessage}`;
 
   return (
     <div className="bg-surface sm:rounded-card sm:border-line sm:shadow-card mx-auto flex h-dvh w-full max-w-6xl flex-col sm:my-6 sm:h-[calc(100dvh-3rem)] sm:border">
