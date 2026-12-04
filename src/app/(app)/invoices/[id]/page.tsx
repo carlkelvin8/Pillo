@@ -36,7 +36,10 @@ const METHOD_LABEL = {
   bank: "Bank transfer",
 } as const;
 
-export default async function InvoiceDetailPage({ params, searchParams }: {
+export default async function InvoiceDetailPage({
+  params,
+  searchParams,
+}: {
   params: Promise<{ id: string }>;
   searchParams?: Promise<{ sendFailed?: string }>;
 }) {
@@ -94,6 +97,20 @@ export default async function InvoiceDetailPage({ params, searchParams }: {
           </h1>
           <Chip tone={STATUS_TONE[status]}>{STATUS_LABEL[status]}</Chip>
         </div>
+        {canCollect && due > 0 ? (
+          <div className="border-line bg-surface rounded-control flex flex-wrap items-center justify-between gap-3 border px-4 py-3">
+            <div>
+              <p className="text-muted text-sm">Amount due</p>
+              <p className="tabular text-xl font-semibold">{formatPHP(due)}</p>
+            </div>
+            <RecordPaymentDialog
+              primary
+              invoiceId={invoice.id}
+              dueLabel={formatPHP(due)}
+              today={todayIn(tz)}
+            />
+          </div>
+        ) : null}
       </header>
       {sendFailed && (
         <p role="alert" className="text-danger-chip-ink">
@@ -285,14 +302,6 @@ export default async function InvoiceDetailPage({ params, searchParams }: {
                 />
                 <CancelLinkButton paymentId={openLink.id} invoiceId={invoice.id} />
               </div>
-            ) : null}
-            {canCollect && due > 0 ? (
-              <RecordPaymentDialog
-                primary
-                invoiceId={invoice.id}
-                dueLabel={formatPHP(due)}
-                today={todayIn(tz)}
-              />
             ) : null}
             {canCollect && !openLink && due > 0 ? (
               onlinePaymentsEnabled() ? (

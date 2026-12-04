@@ -79,7 +79,7 @@ describe("InvoiceDetailPage", () => {
     );
     expect(payment.queryByRole("button", { name: "Request payment" })).not.toBeInTheDocument();
     expect(payment.getByText("Online payments: coming soon")).toBeInTheDocument();
-    expect(payment.getByRole("button", { name: "Record payment" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Record payment" })).toBeInTheDocument();
     expect(timeline.getByRole("listitem")).toHaveTextContent("Invoice created");
   });
 
