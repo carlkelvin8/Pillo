@@ -151,10 +151,11 @@ export function ChatWindow({
     e.preventDefault();
     const text = input.trim();
     if (!text || sending) return;
+    const optimisticId = `tmp-${Date.now()}`;
     setSending(true);
     setError(null);
     setInput("");
-    setMessages((m) => [...m, { id: `tmp-${Date.now()}`, role: "patient", content: text }]);
+    setMessages((m) => [...m, { id: optimisticId, role: "patient", content: text }]);
     try {
       const res = await fetch(`/api/chat/${slug}/message`, {
         method: "POST",
@@ -168,10 +169,18 @@ export function ChatWindow({
         status?: "ai" | "human";
       };
       if (!res.ok) {
-        setError(data.error ?? "Something went wrong. Please try again.");
+        setMessages((current) => current.filter((message) => message.id !== optimisticId));
+        setInput(text);
         if (res.status === 401) {
           sessionStorage.removeItem(key);
           setConv(null);
+          setError("This chat expired. Your draft is still here; please start a new chat.");
+        } else if (res.status >= 500) {
+          setError(
+            "We couldn't confirm whether your message reached the clinic. Your draft was restored; check the conversation before retrying.",
+          );
+        } else {
+          setError(data.error ?? "We couldn't send that message. Your draft was restored.");
         }
         return;
       }
@@ -190,7 +199,11 @@ export function ChatWindow({
       setHumanActive(data.status === "human");
       await sync(next);
     } catch {
-      setError("No connection. Please check your internet and try again.");
+      setMessages((current) => current.filter((message) => message.id !== optimisticId));
+      setInput(text);
+      setError(
+        "We couldn't confirm whether your message reached the clinic. Your draft was restored; check the conversation before retrying.",
+      );
     } finally {
       setSending(false);
     }
@@ -267,6 +280,7 @@ export function ChatWindow({
           <textarea
             id="chat-input"
             value={input}
+            readOnly={sending}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === "Enter" && !e.shiftKey) {
