@@ -40,6 +40,7 @@ export function redirectKeepingCookies(
   url.pathname = path;
   url.search = search;
   const redirect = NextResponse.redirect(url);
+  redirect.headers.set("Cache-Control", "private, no-store");
   for (const cookie of from.cookies.getAll()) redirect.cookies.set(cookie);
   return redirect;
 }

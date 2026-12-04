@@ -24,6 +24,7 @@ export async function middleware(request: NextRequest) {
   }
 
   const { response, user } = await updateSession(request);
+  response.headers.set("Cache-Control", "private, no-store");
 
   // Auth callbacks exchange a code for a session, so they must stay reachable.
   if (pathname.startsWith("/auth/")) return response;

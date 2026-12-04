@@ -1,4 +1,5 @@
 import { createServerClient } from "@supabase/ssr";
+import { cache } from "react";
 import { cookies } from "next/headers";
 import { publicEnv } from "@/lib/env";
 
@@ -7,7 +8,7 @@ import { publicEnv } from "@/lib/env";
  * Runs as the signed-in user, so Row Level Security applies to every query.
  * Never use the service-role key here.
  */
-export async function createClient() {
+export const createClient = cache(async () => {
   const cookieStore = await cookies();
   const env = publicEnv();
   return createServerClient(env.NEXT_PUBLIC_SUPABASE_URL, env.NEXT_PUBLIC_SUPABASE_ANON_KEY, {
@@ -22,4 +23,4 @@ export async function createClient() {
       },
     },
   });
-}
+});
