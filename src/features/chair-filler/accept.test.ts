@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { describe, expect, it } from "vitest";
+import { hashToken } from "@/lib/token";
 import { acceptOffer, declineOffer, viewOffer } from "./accept";
 
 const U = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -25,10 +26,9 @@ type Script = {
   branch?: unknown;
   websiteUrl?: string;
   websiteColumnMissing?: boolean;
-  claim?: boolean;
+  rpcResult?: "taken" | "closed";
   busy?: unknown[];
   hours?: unknown[];
-  insertError?: { code: string } | null;
   clinicError?: boolean;
   hoursThrow?: boolean;
 };
@@ -69,16 +69,6 @@ function fake(s: Script) {
         };
       if (op === "select" && table === "appointments") return { data: s.busy ?? [], error: null };
       if (op === "select") return { data: [], error: null };
-      if (
-        op === "update" &&
-        table === "slot_offers" &&
-        (payload as { status?: string }).status === "accepted"
-      )
-        return { data: s.claim === false ? [] : [{ id: U(1) }], error: null };
-      if (op === "insert" && table === "appointments")
-        return s.insertError
-          ? { data: null, error: s.insertError }
-          : { data: { id: U(9) }, error: null };
       return { data: [], error: null };
     };
     q.maybeSingle = () => Promise.resolve(done());
@@ -86,7 +76,11 @@ function fake(s: Script) {
     q.then = (r: (v: unknown) => unknown) => Promise.resolve(done()).then(r);
     return q;
   };
-  return { svc: { from } as unknown as SupabaseClient, calls };
+  const rpc = (table: string, payload: unknown) => {
+    calls.push({ table, op: "rpc", payload });
+    return Promise.resolve({ data: s.rpcResult ?? "accepted", error: null });
+  };
+  return { svc: { from, rpc } as unknown as SupabaseClient, calls };
 }
 const has = (c: Call[], table: string, op: string, match?: Record<string, unknown>) =>
   c.some(
@@ -98,18 +92,10 @@ const has = (c: Call[], table: string, op: string, match?: Record<string, unknow
   );
 
 describe("acceptOffer", () => {
-  it("books the slot, marks the offer and waitlist, expires siblings and logs it", async () => {
+  it("delegates acceptance to one database transaction", async () => {
     const f = fake({ offer: offer() });
     expect(await acceptOffer(f.svc, TOKEN, NOW)).toBe("accepted");
-    expect(has(f.calls, "appointments", "insert", { source: "ai", status: "scheduled" })).toBe(
-      true,
-    );
-    expect(has(f.calls, "slot_offers", "update", { filled_appointment_id: U(9) })).toBe(true);
-    expect(has(f.calls, "slot_offers", "update", { status: "expired" })).toBe(true);
-    expect(has(f.calls, "waitlist_entries", "update", { status: "booked" })).toBe(true);
-    expect(
-      has(f.calls, "agent_actions", "insert", { kind: "chair_filler", status: "executed" }),
-    ).toBe(true);
+    expect(has(f.calls, "accept_slot_offer", "rpc", { p_token_hash: hashToken(TOKEN) })).toBe(true);
   });
   it("does nothing for an unapproved, expired or unknown token", async () => {
     for (const o of [
@@ -128,18 +114,18 @@ describe("acceptOffer", () => {
     expect(f.calls).toHaveLength(0);
   });
   it("lets only one request win the claim", async () => {
-    const f = fake({ offer: offer(), claim: false });
+    const f = fake({ offer: offer(), rpcResult: "closed" });
     expect(await acceptOffer(f.svc, TOKEN, NOW)).toBe("closed");
     expect(has(f.calls, "appointments", "insert")).toBe(false);
   });
-  it("reports taken and releases when someone booked the slot meanwhile", async () => {
+  it("reports taken when someone booked the slot meanwhile", async () => {
     const f = fake({
       offer: offer(),
       busy: [{ id: U(7), starts_at: "2027-01-14T06:00:00Z", ends_at: "2027-01-14T06:30:00Z" }],
     });
     expect(await acceptOffer(f.svc, TOKEN, NOW)).toBe("taken");
     expect(has(f.calls, "appointments", "insert")).toBe(false);
-    expect(has(f.calls, "agent_actions", "insert", { status: "failed" })).toBe(true);
+    expect(has(f.calls, "accept_slot_offer", "rpc")).toBe(false);
   });
   it("returns closed without claiming when the clinic cannot be loaded", async () => {
     const f = fake({ offer: offer(), clinicError: true });
@@ -147,15 +133,14 @@ describe("acceptOffer", () => {
     expect(has(f.calls, "slot_offers", "update")).toBe(false);
     expect(has(f.calls, "appointments", "insert")).toBe(false);
   });
-  it("releases the claim when a lookup throws after claiming", async () => {
+  it("returns closed without writing when a lookup throws", async () => {
     const f = fake({ offer: offer(), hoursThrow: true });
     expect(await acceptOffer(f.svc, TOKEN, NOW)).toBe("closed");
-    expect(has(f.calls, "slot_offers", "update", { status: "accepted" })).toBe(true);
-    expect(has(f.calls, "slot_offers", "update", { status: "expired" })).toBe(true);
+    expect(has(f.calls, "accept_slot_offer", "rpc")).toBe(false);
     expect(has(f.calls, "appointments", "insert")).toBe(false);
   });
   it("maps a database overlap to taken", async () => {
-    const f = fake({ offer: offer(), insertError: { code: "23P01" } });
+    const f = fake({ offer: offer(), rpcResult: "taken" });
     expect(await acceptOffer(f.svc, TOKEN, NOW)).toBe("taken");
     expect(has(f.calls, "waitlist_entries", "update")).toBe(false);
   });
