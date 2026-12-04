@@ -2,7 +2,10 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { assistantSettingsSchema } from "@/features/assistant/settings";
+import {
+  assistantSettingsSchema,
+  readAssistantSettingsForm,
+} from "@/features/assistant/settings";
 import { logAudit } from "@/features/audit/log";
 import { can } from "@/features/auth/permissions";
 import { getWorkspace } from "@/features/auth/workspace";
@@ -100,13 +103,7 @@ export async function saveAssistantSettingsAction(
   const ws = await getWorkspace();
   if (!ws?.membership || !can(ws.membership.role, "staff.manage")) return DENIED;
 
-  const parsed = assistantSettingsSchema.safeParse({
-    answer_questions: formData.get("answer_questions") === "on",
-    book_appointments: formData.get("book_appointments") === "on",
-    send_reminders: formData.get("send_reminders") === "on",
-    share_payment_links: formData.get("share_payment_links") === "on",
-    tone: formString(formData, "tone"),
-  });
+  const parsed = assistantSettingsSchema.safeParse(readAssistantSettingsForm(formData));
   if (!parsed.success) return validationFailed(parsed.error);
 
   const supabase = await createClient();

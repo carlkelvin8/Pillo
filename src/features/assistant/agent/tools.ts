@@ -43,7 +43,7 @@ export function toolDefinitions(settings: AssistantSettings): ModelTool[] {
     tools.push({
       name: "get_clinic_info",
       description:
-        "Get the clinic's name, address, phone, branches with opening hours, and doctors with ids. Call this before answering questions about hours, location, doctors or branches.",
+        "Get the clinic's name, address, phone, branches with opening hours, doctors with ids, and clinic-provided FAQs. Call this before answering questions about the clinic.",
       parameters: { type: "object", properties: {}, additionalProperties: false },
     });
   }
@@ -203,6 +203,7 @@ async function getClinicInfo({ store }: ToolContext): Promise<ToolResult> {
         .join("; "),
     })),
     doctors: doctors.map((d) => ({ id: d.id, name: d.name, specialty: d.specialty })),
+    faqs: c.settings.faqs,
   });
 }
 

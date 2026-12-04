@@ -8,6 +8,11 @@ export const TONE_LABELS: Record<Tone, string> = {
   playful: "Playful",
 };
 
+const clinicFaqSchema = z.object({
+  question: z.string().trim().min(4).max(180),
+  answer: z.string().trim().min(2).max(500),
+});
+
 /** Dr. Pill switches, stored in clinics.assistant_settings. Missing keys fall back to defaults. */
 export const assistantSettingsSchema = z.object({
   answer_questions: z.boolean().default(true),
@@ -15,8 +20,33 @@ export const assistantSettingsSchema = z.object({
   send_reminders: z.boolean().default(true),
   share_payment_links: z.boolean().default(true),
   tone: z.enum(TONES).default("warm"),
+  faqs: z.array(clinicFaqSchema).max(20).default([]),
 });
 export type AssistantSettings = z.infer<typeof assistantSettingsSchema>;
+
+/** Converts the shared settings form's repeated fields into the validated settings input shape. */
+export function readAssistantSettingsForm(formData: FormData) {
+  const questions = formData.getAll("faqQuestion");
+  const answers = formData.getAll("faqAnswer");
+  const faqs = Array.from({ length: Math.max(questions.length, answers.length) }, (_, index) => {
+    const question = questions[index];
+    const answer = answers[index];
+    return {
+      question: typeof question === "string" ? question : "",
+      answer: typeof answer === "string" ? answer : "",
+    };
+  }).filter((faq) => faq.question.trim() || faq.answer.trim());
+
+  const tone = formData.get("tone");
+  return {
+    answer_questions: formData.get("answer_questions") === "on",
+    book_appointments: formData.get("book_appointments") === "on",
+    send_reminders: formData.get("send_reminders") === "on",
+    share_payment_links: formData.get("share_payment_links") === "on",
+    tone: typeof tone === "string" ? tone : "",
+    faqs,
+  };
+}
 
 export const ASSISTANT_TOGGLES = [
   {
