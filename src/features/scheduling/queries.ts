@@ -1,3 +1,4 @@
+import { cache } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
@@ -22,7 +23,7 @@ function check(error: { code?: string } | null, what: string): void {
   if (error) throw new Error(`Could not load ${what} (${error.code ?? "error"})`);
 }
 
-export async function listBranches(clinicId: string): Promise<Branch[]> {
+export const listBranches = cache(async (clinicId: string): Promise<Branch[]> => {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("branches")
@@ -31,27 +32,28 @@ export async function listBranches(clinicId: string): Promise<Branch[]> {
     .order("created_at", { ascending: true });
   check(error, "branches");
   return z.array(branchRowSchema).parse(data ?? []);
+});
+
+export function listDoctors(clinicId: string, opts: { activeOnly?: boolean } = {}) {
+  return readDoctors(clinicId, opts.activeOnly === true);
 }
 
-export async function listDoctors(
-  clinicId: string,
-  opts: { activeOnly?: boolean } = {},
-): Promise<Doctor[]> {
+const readDoctors = cache(async (clinicId: string, activeOnly: boolean): Promise<Doctor[]> => {
   const supabase = await createClient();
   let query = supabase
     .from("doctors")
     .select("id, membership_id, display_name, specialty, active")
     .eq("clinic_id", clinicId)
     .order("display_name", { ascending: true });
-  if (opts.activeOnly) query = query.eq("active", true);
+  if (activeOnly) query = query.eq("active", true);
   const { data, error } = await query;
   check(error, "doctors");
   return z.array(doctorRowSchema).parse(data ?? []);
-}
+});
 
 export type ClinicHoursRow = z.infer<typeof clinicHoursRowSchema>;
 
-export async function listClinicHours(clinicId: string): Promise<ClinicHoursRow[]> {
+export const listClinicHours = cache(async (clinicId: string): Promise<ClinicHoursRow[]> => {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("clinic_hours")
@@ -60,7 +62,7 @@ export async function listClinicHours(clinicId: string): Promise<ClinicHoursRow[
     .order("weekday", { ascending: true });
   check(error, "clinic hours");
   return z.array(clinicHoursRowSchema).parse(data ?? []);
-}
+});
 
 export const toBranchWindows = (rows: ClinicHoursRow[], branchId: string): HourWindow[] =>
   rows

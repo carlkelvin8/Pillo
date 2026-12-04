@@ -9,7 +9,9 @@ const nextConfig: NextConfig = {
     return [
       ...["brand", "icons", "leaflet"].map((directory) => ({
         source: `/${directory}/:asset*`,
-        headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }],
+        headers: [
+          { key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" },
+        ],
       })),
       ...["api", "auth", "offer", "pay"].map((directory) => ({
         source: `/${directory}/:path*`,
