@@ -170,7 +170,7 @@ export function createSupabaseAgentStore(
           reason: a.reason ?? null,
           status: "scheduled",
           source: "ai",
-          send_reminder: true,
+          send_reminder: false,
         })
         .select("id")
         .single();

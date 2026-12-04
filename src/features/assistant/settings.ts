@@ -17,8 +17,6 @@ const clinicFaqSchema = z.object({
 export const assistantSettingsSchema = z.object({
   answer_questions: z.boolean().default(true),
   book_appointments: z.boolean().default(true),
-  send_reminders: z.boolean().default(true),
-  share_payment_links: z.boolean().default(true),
   tone: z.enum(TONES).default("warm"),
   faqs: z.array(clinicFaqSchema).max(20).default([]),
 });
@@ -41,8 +39,6 @@ export function readAssistantSettingsForm(formData: FormData) {
   return {
     answer_questions: formData.get("answer_questions") === "on",
     book_appointments: formData.get("book_appointments") === "on",
-    send_reminders: formData.get("send_reminders") === "on",
-    share_payment_links: formData.get("share_payment_links") === "on",
     tone: typeof tone === "string" ? tone : "",
     faqs,
   };
@@ -55,6 +51,4 @@ export const ASSISTANT_TOGGLES = [
     hint: "Hours, services and directions",
   },
   { key: "book_appointments", title: "Book appointments", hint: "From your open slots" },
-  { key: "send_reminders", title: "Send reminders", hint: "24 hours before each visit" },
-  { key: "share_payment_links", title: "Share payment links", hint: "You approve each one" },
 ] as const satisfies readonly { key: keyof AssistantSettings; title: string; hint: string }[];
