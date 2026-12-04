@@ -14,7 +14,7 @@ import {
 } from "@/lib/datetime";
 import type { AgentStore, HandoffReason } from "./store";
 
-export type ToolContext = { store: AgentStore; now: Date };
+export type ToolContext = { store: AgentStore; now: Date; bookingConsent?: boolean };
 export type ToolResult = { content: string; isError: boolean; handedOff?: boolean };
 
 const ok = (data: unknown, handedOff = false): ToolResult => ({
@@ -259,9 +259,9 @@ async function bookAppointment(ctx: ToolContext, raw: unknown): Promise<ToolResu
   const v = input.data;
   const { store, now } = ctx;
   const tz = store.clinic.timezone;
-  if (!v.consent_confirmed)
+  if (!ctx.bookingConsent || !v.consent_confirmed)
     return fail(
-      "Ask the patient to agree to saving their name and number first, then call again with consent_confirmed true.",
+      "Ask the patient to check the booking consent box and send their booking confirmation again.",
     );
 
   const [branches, doctors, rule] = await Promise.all([

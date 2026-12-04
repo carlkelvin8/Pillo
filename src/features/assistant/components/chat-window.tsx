@@ -151,6 +151,8 @@ export function ChatWindow({
     e.preventDefault();
     const text = input.trim();
     if (!text || sending) return;
+    const form = e.currentTarget as HTMLFormElement;
+    const bookingConsent = new FormData(form).get("bookingConsent") === "on";
     const optimisticId = `tmp-${Date.now()}`;
     setSending(true);
     setError(null);
@@ -160,7 +162,7 @@ export function ChatWindow({
       const res = await fetch(`/api/chat/${slug}/message`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: text, conversationId: conv?.id, token: conv?.token }),
+        body: JSON.stringify({ message: text, bookingConsent, conversationId: conv?.id, token: conv?.token }),
       });
       const data = (await res.json()) as {
         error?: string;
@@ -195,6 +197,7 @@ export function ChatWindow({
           /* ignore */
         }
       }
+      form.reset();
       setConv(next);
       setHumanActive(data.status === "human");
       await sync(next);
@@ -273,7 +276,13 @@ export function ChatWindow({
             {error}
           </p>
         ) : null}
-        <form onSubmit={send} className="flex items-end gap-2">
+        <form onSubmit={send} className="flex flex-wrap items-end gap-2">
+          {canBook && !humanActive && (
+            <label className="text-muted flex w-full items-center gap-2 text-xs">
+              <input type="checkbox" name="bookingConsent" disabled={sending} />
+              The clinic may save the name and phone number I provide for this booking.
+            </label>
+          )}
           <label className="sr-only" htmlFor="chat-input">
             Your message
           </label>

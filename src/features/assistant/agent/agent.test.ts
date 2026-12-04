@@ -33,12 +33,12 @@ const bookInput = (over: Record<string, unknown> = {}) => ({
   consent_confirmed: true,
   ...over,
 });
-const ctx = (store: FakeStore) => ({ store, now: NOW });
+const ctx = (store: FakeStore) => ({ store, now: NOW, bookingConsent: true });
 const run = (
   store: FakeStore,
   call: ModelCall,
   history = [{ role: "user" as const, content: "hi" }],
-) => runAgent({ store, call, model: "test-model", history, now: NOW });
+) => runAgent({ store, call, model: "test-model", history, now: NOW, bookingConsent: true });
 
 describe("tool definitions", () => {
   it("offers only what the clinic enabled, and request_human always", () => {

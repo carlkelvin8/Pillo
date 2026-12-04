@@ -225,6 +225,7 @@ describe("handleTurn safeguards", () => {
       deps: d,
       conversation: open,
       text: "yes, book 10am please",
+      bookingConsent: true,
       call,
       model: "m",
       now: new Date("2027-01-11T02:00:00.000Z"),

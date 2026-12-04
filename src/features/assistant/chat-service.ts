@@ -208,6 +208,7 @@ export async function handleTurn(args: {
   deps: TurnDeps;
   conversation: { status: "open" | "needs_human" | "resolved"; handledBy: "ai" | "human" };
   text: string;
+  bookingConsent?: boolean;
   call: ModelCall;
   model: string;
   now?: Date;
@@ -250,7 +251,7 @@ export async function handleTurn(args: {
       return { reply: BUSY_REPLY, status: "human", handedOff: true };
     }
 
-    const result = await runAgent({ store, call, model, history: await deps.history(), now });
+    const result = await runAgent({ store, call, model, history: await deps.history(), now, bookingConsent: args.bookingConsent });
     reply = result.reply;
     handedOff = result.handedOff;
     await store.record({
@@ -288,6 +289,7 @@ export async function handlePatientMessage(args: {
     handledBy: "ai" | "human";
   };
   text: string;
+  bookingConsent?: boolean;
   call: ModelCall;
   model: string;
   now?: Date;
@@ -319,6 +321,7 @@ export async function handlePatientMessage(args: {
     deps,
     conversation,
     text: args.text,
+    bookingConsent: args.bookingConsent,
     call: args.call,
     model: args.model,
     now: args.now,

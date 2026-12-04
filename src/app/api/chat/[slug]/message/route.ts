@@ -19,6 +19,7 @@ export const runtime = "nodejs";
 export const maxDuration = 60;
 
 const bodySchema = z.object({
+  bookingConsent: z.boolean().default(false),
   message: z.string().max(MAX_MESSAGE_CHARS * 2),
   conversationId: z.uuid().optional(),
   token: z.string().min(20).max(100).optional(),
@@ -91,6 +92,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ slu
       clinic,
       conversation,
       text,
+      bookingConsent: body.data.bookingConsent,
       call,
       model: config.model,
     });

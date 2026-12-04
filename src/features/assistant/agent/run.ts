@@ -36,6 +36,7 @@ export async function runAgent(args: {
   model: string;
   history: HistoryMessage[];
   now: Date;
+  bookingConsent?: boolean;
 }): Promise<AgentResult> {
   const { store, call, model, now } = args;
   const tz = store.clinic.timezone;
@@ -64,7 +65,7 @@ export async function runAgent(args: {
       messages.push({ role: "assistant", content: response.text, toolCalls: response.toolCalls });
       const results = [];
       for (const toolCall of response.toolCalls) {
-        const r = await executeTool(toolCall.name, toolCall.input, { store, now });
+        const r = await executeTool(toolCall.name, toolCall.input, { store, now, bookingConsent: args.bookingConsent });
         if (r.handedOff) handedOff = true;
         results.push({
           callId: toolCall.id,
