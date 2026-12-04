@@ -4,7 +4,7 @@ import { minutesOfDay, todayIn, toMinutes, weekdayOf } from "@/lib/datetime";
 import { createServiceClient } from "@/lib/supabase/service";
 import { chatSlugSchema } from "./chat-service";
 
-export const PUBLIC_CHAT_CACHE_TAG = "public-chat-profile";
+import { PUBLIC_CHAT_CACHE_TAG } from "./public-chat-cache-tag";
 
 const missingClinic = new Error("Public chat profile not found");
 const clinicSchema = z.object({

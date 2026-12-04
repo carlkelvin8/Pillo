@@ -10,14 +10,15 @@ const mock = vi.hoisted(() => ({
 }));
 vi.mock("next/navigation", () => ({ notFound: mock.notFound }));
 vi.mock("@/lib/env-server", () => ({ serverEnv: () => ({ SUPABASE_SERVICE_ROLE_KEY: "key" }) }));
-vi.mock("@/lib/supabase/service", () => ({ createServiceClient: () => ({}) }));
 vi.mock("@/features/assistant/components/chat-window", () => ({
   ChatWindow: ({ clinicName }: { clinicName: string }) => <p>Chat with {clinicName}</p>,
 }));
 vi.mock("@/features/assistant/chat-service", () => ({
   chatConfigured: mock.configured,
-  getClinicBySlug: mock.bySlug,
-  isClinicOpenNow: async () => true,
+}));
+
+vi.mock("@/features/assistant/public-chat-cache", () => ({
+  getPublicChatProfile: mock.bySlug,
 }));
 
 import PublicChatPage from "./page";
@@ -47,7 +48,7 @@ describe("PublicChatPage", () => {
 
   it("shows the chat for a known clinic when chat is enabled", async () => {
     mock.configured.mockReturnValue({ ok: true });
-    mock.bySlug.mockResolvedValue({ id: "clinic", name: "Demo Clinic" });
+    mock.bySlug.mockResolvedValue({ name: "Demo Clinic", open: true, canBook: true });
     render(await page("demo"));
     expect(screen.getByText("Chat with Demo Clinic")).toBeInTheDocument();
   });

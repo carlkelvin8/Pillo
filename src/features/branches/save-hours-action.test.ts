@@ -6,7 +6,7 @@ type RpcResult = { data: null; error: { message: string } | null };
 const rpc = vi.fn<(name: string, args: unknown) => Promise<RpcResult>>(async () => ({ data: null, error: null }));
 const from = vi.fn();
 
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("next/cache", () => ({ revalidateTag: vi.fn(), revalidatePath: vi.fn() }));
 vi.mock("@/features/audit/log", () => ({ logAudit: vi.fn(async () => {}) }));
 vi.mock("@/features/auth/workspace", () => ({
   getWorkspace: async () => ({

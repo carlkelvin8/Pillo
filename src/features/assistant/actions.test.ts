@@ -7,7 +7,7 @@ const mock = vi.hoisted(() => ({
   revalidatePath: vi.fn(),
 }));
 
-vi.mock("next/cache", () => ({ revalidatePath: mock.revalidatePath }));
+vi.mock("next/cache", () => ({ revalidateTag: vi.fn(), revalidatePath: mock.revalidatePath }));
 vi.mock("@/features/auth/workspace", () => ({ getWorkspace: mock.getWorkspace }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: mock.createClient }));
 vi.mock("@/features/invoices/actions", () => ({ requestPaymentAction: vi.fn() }));

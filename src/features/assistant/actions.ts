@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath, revalidateTag } from "next/cache";
-import { PUBLIC_CHAT_CACHE_TAG } from "@/features/assistant/public-chat-cache";
+import { PUBLIC_CHAT_CACHE_TAG } from "@/features/assistant/public-chat-cache-tag";
 import { z } from "zod";
 import { assistantSettingsSchema, readAssistantSettingsForm } from "@/features/assistant/settings";
 import { logAudit } from "@/features/audit/log";

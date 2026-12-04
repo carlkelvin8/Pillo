@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath, revalidateTag } from "next/cache";
-import { PUBLIC_CHAT_CACHE_TAG } from "@/features/assistant/public-chat-cache";
+import { PUBLIC_CHAT_CACHE_TAG } from "@/features/assistant/public-chat-cache-tag";
 import { logAudit } from "@/features/audit/log";
 import { can } from "@/features/auth/permissions";
 import { getWorkspace } from "@/features/auth/workspace";
