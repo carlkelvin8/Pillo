@@ -72,6 +72,31 @@ export default async function PatientRecordPage({ params }: Props) {
     .filter((a) => a.starts_at > now && (a.status === "scheduled" || a.status === "confirmed"))
     .reverse();
   const past = appointments.filter((a) => !upcoming.includes(a));
+  const next = upcoming[0];
+  const lastVisit = clinical.visits[0];
+  const overview = [
+    {
+      label: "Next appointment",
+      detail: next
+        ? `${formatDateShort(dateOf(next.starts_at, tz))} · ${formatTime(next.starts_at, tz)}`
+        : "None scheduled",
+      href: "#patient-appointments",
+    },
+    ...(canRecords
+      ? [
+          {
+            label: "Latest visit",
+            detail: lastVisit ? formatDateShort(dateOf(lastVisit.visited_at, tz)) : "None recorded",
+            href: "#patient-visits",
+          },
+          {
+            label: "Active medications",
+            detail: String(clinical.prescriptions.length),
+            href: "#patient-medications",
+          },
+        ]
+      : []),
+  ];
 
   const tiles: { label: string; value: string; unit: string }[] = [
     {
@@ -82,7 +107,11 @@ export default async function PatientRecordPage({ params }: Props) {
           : "Not recorded",
       unit: "mmHg",
     },
-    { label: "Heart rate", value: latestVitals?.heart_rate?.toString() ?? "Not recorded", unit: "bpm" },
+    {
+      label: "Heart rate",
+      value: latestVitals?.heart_rate?.toString() ?? "Not recorded",
+      unit: "bpm",
+    },
     { label: "Weight", value: latestVitals?.weight_kg?.toString() ?? "Not recorded", unit: "kg" },
     { label: "Temperature", value: latestVitals?.temp_c?.toString() ?? "Not recorded", unit: "°C" },
   ];
@@ -116,6 +145,19 @@ export default async function PatientRecordPage({ params }: Props) {
         </div>
       </div>
 
+      <nav aria-label="Patient record sections" className="grid gap-3 sm:grid-cols-3">
+        {overview.map(({ label, detail, href }) => (
+          <Link
+            key={href}
+            href={href}
+            className="border-line bg-surface hover:bg-canvas rounded-control flex min-h-16 min-w-0 flex-col justify-center gap-1 border px-4 py-3"
+          >
+            <span className="text-muted text-xs">{label}</span>
+            <span className="text-sm font-semibold">{detail}</span>
+          </Link>
+        ))}
+      </nav>
+
       <div className="grid gap-6 lg:grid-cols-[1.6fr_1fr]">
         <div className="flex flex-col gap-6">
           {canRecords ? (
@@ -136,7 +178,9 @@ export default async function PatientRecordPage({ params }: Props) {
               </Card>
 
               <Card className="flex flex-col gap-4">
-                <CardTitle>Visit history</CardTitle>
+                <div id="patient-visits" className="scroll-mt-24">
+                  <CardTitle>Visit history</CardTitle>
+                </div>
                 {clinical.visits.length === 0 ? (
                   <p className="text-muted">No visits recorded yet.</p>
                 ) : (
@@ -169,7 +213,9 @@ export default async function PatientRecordPage({ params }: Props) {
           )}
 
           <Card className="flex flex-col gap-4">
-            <CardTitle>Appointments</CardTitle>
+            <div id="patient-appointments" className="scroll-mt-24">
+              <CardTitle>Appointments</CardTitle>
+            </div>
             {appointments.length === 0 ? (
               <p className="text-muted">No appointments yet.</p>
             ) : (
@@ -196,21 +242,66 @@ export default async function PatientRecordPage({ params }: Props) {
             <Card className="flex flex-col gap-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <CardTitle>Billing</CardTitle>
-                <span className="tabular font-semibold">Outstanding {formatPHP(billing.outstandingCentavos)}</span>
+                <span className="tabular font-semibold">
+                  Outstanding {formatPHP(billing.outstandingCentavos)}
+                </span>
               </div>
               {billing.invoices.length ? (
                 <ul className="divide-line flex flex-col divide-y">
                   {billing.invoices.map((invoice) => (
-                    <li key={invoice.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
-                      <Link href={`/invoices/${invoice.id}`} className="font-medium underline">Invoice #{invoice.invoice_number}</Link>
+                    <li
+                      key={invoice.id}
+                      className="flex flex-wrap items-center justify-between gap-2 py-3"
+                    >
+                      <Link href={`/invoices/${invoice.id}`} className="font-medium underline">
+                        Invoice #{invoice.invoice_number}
+                      </Link>
                       <span className="tabular">{formatPHP(invoice.total_centavos)}</span>
-                      <Chip tone={invoice.status === "paid" ? "success" : invoice.status === "sent" ? "pending" : "neutral"}>{invoice.status}</Chip>
+                      <Chip
+                        tone={
+                          invoice.status === "paid"
+                            ? "success"
+                            : invoice.status === "sent"
+                              ? "pending"
+                              : "neutral"
+                        }
+                      >
+                        {invoice.status}
+                      </Chip>
                     </li>
                   ))}
                 </ul>
-              ) : <p className="text-muted">No invoices yet.</p>}
+              ) : (
+                <p className="text-muted">No invoices yet.</p>
+              )}
               <h3 className="font-semibold">Payment history</h3>
-              {billing.payments.length ? <ul className="divide-line flex flex-col divide-y">{billing.payments.map((payment) => <li key={payment.id} className="flex flex-wrap justify-between gap-2 py-2 text-sm"><span>{payment.method === "cash" ? "Cash" : payment.method === "bank" ? "Bank transfer" : "Online payment"} · {payment.status}</span><span className="tabular">{formatPHP(payment.amount_centavos)}{payment.paid_at ? ` · ${formatDateShort(dateOf(payment.paid_at, tz))}` : ""}</span></li>)}</ul> : <p className="text-muted text-sm">No payments recorded.</p>}
+              {billing.payments.length ? (
+                <ul className="divide-line flex flex-col divide-y">
+                  {billing.payments.map((payment) => (
+                    <li
+                      key={payment.id}
+                      className="flex flex-wrap justify-between gap-2 py-2 text-sm"
+                    >
+                      <span>
+                        {payment.method === "cash"
+                          ? "Cash"
+                          : payment.method === "bank"
+                            ? "Bank transfer"
+                            : "Online payment"}{" "}
+                        · {payment.status}
+                      </span>
+                      <span className="tabular">
+                        {formatPHP(payment.amount_centavos)}
+                        {payment.paid_at
+                          ? ` · ${formatDateShort(dateOf(payment.paid_at, tz))}`
+                          : ""}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-muted text-sm">No payments recorded.</p>
+              )}
             </Card>
           ) : null}
         </div>
@@ -245,7 +336,9 @@ export default async function PatientRecordPage({ params }: Props) {
           {canRecords ? (
             <Card className="flex flex-col gap-4">
               <div className="flex items-center justify-between gap-3">
-                <CardTitle>Active medications</CardTitle>
+                <div id="patient-medications" className="scroll-mt-24">
+                  <CardTitle>Active medications</CardTitle>
+                </div>
                 <AddMedicationDialog patientId={patient.id} />
               </div>
               {clinical.prescriptions.length === 0 ? (
