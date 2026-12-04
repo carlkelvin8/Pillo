@@ -115,8 +115,8 @@ export async function saveHoursAction(
   const days = WEEKDAYS.map(({ value }) => ({
     weekday: value,
     open: formData.get(`open_${value}`) === "on",
-    opens: formString(formData, `opens_${value}`) || "09:00",
-    closes: formString(formData, `closes_${value}`) || "17:00",
+    opens: formData.get(`open_${value}`) === "on" ? formString(formData, `opens_${value}`) : "09:00",
+    closes: formData.get(`open_${value}`) === "on" ? formString(formData, `closes_${value}`) : "17:00",
   }));
   const parsed = hoursFormSchema.safeParse({ branchId: formString(formData, "branchId"), days });
   if (!parsed.success) {

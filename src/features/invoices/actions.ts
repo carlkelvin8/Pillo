@@ -37,18 +37,21 @@ export async function createInvoiceAction(
 ): Promise<ActionState> {
   const c = await ctx();
   if (!c) return DENIED;
-  const descriptions = formData.getAll("itemDescription").map(String);
-  const quantities = formData.getAll("itemQuantity").map(String);
-  const prices = formData.getAll("itemPrice").map(String);
-  const rows = descriptions.map((description, i) => ({
-    description,
-    quantity: quantities[i] ?? "1",
-    price: prices[i] ?? "0",
-  }));
-  // Blank trailing rows are ignored; a row with only a price or quantity is still an error.
-  const items = rows.filter(
-    (r) => r.description.trim() !== "" || (r.price.trim() !== "" && r.price.trim() !== "0"),
-  );
+  const descriptions = formData.getAll("itemDescription");
+  const quantities = formData.getAll("itemQuantity");
+  const prices = formData.getAll("itemPrice");
+  if (
+    [...descriptions, ...quantities, ...prices].some((value) => typeof value !== "string") ||
+    descriptions.length > 50 ||
+    descriptions.length !== quantities.length ||
+    descriptions.length !== prices.length
+  ) return { message: "Check the invoice items and try again." };
+
+  const items = descriptions.map((description, i) => ({
+    description: typeof description === "string" ? description : "",
+    quantity: typeof quantities[i] === "string" ? quantities[i] : "",
+    price: typeof prices[i] === "string" ? prices[i] : "",
+  })).filter((row) => row.description.trim() !== "" || row.quantity !== "1" || row.price.trim() !== "");
 
   const doctorId = formString(formData, "doctorId");
   const branchId = formString(formData, "branchId");
